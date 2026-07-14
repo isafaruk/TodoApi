@@ -1,0 +1,910 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Todo Yönetimi</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            color: #222;
+        }
+
+        .container {
+            width: min(1100px, 92%);
+            margin: 40px auto;
+        }
+
+        h1,
+        h2,
+        h3 {
+            margin-top: 0;
+        }
+
+        .subtitle {
+            color: #666;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .form-grid,
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .filter-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+            .form-group.full {
+                grid-column: 1 / -1;
+            }
+
+        label {
+            font-weight: 600;
+        }
+
+        input,
+        textarea,
+        select,
+        button {
+            font: inherit;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccd0d8;
+            border-radius: 8px;
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .secondary-button {
+            background: #e5e7eb;
+            color: #222;
+        }
+
+        .danger-button {
+            background: #dc2626;
+            color: white;
+        }
+
+        .success-button {
+            background: #16a34a;
+            color: white;
+        }
+
+        .warning-button {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .todo-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .todo-item {
+            background: white;
+            border-left: 6px solid #94a3b8;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.07);
+        }
+
+            .todo-item.overdue {
+                border-left-color: #dc2626;
+                background: #fff7f7;
+            }
+
+            .todo-item.completed {
+                border-left-color: #16a34a;
+                opacity: 0.82;
+            }
+
+        .todo-description {
+            color: #555;
+            margin-bottom: 12px;
+        }
+
+        .todo-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #e5e7eb;
+        }
+
+            .badge.overdue {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+
+            .badge.completed {
+                background: #dcfce7;
+                color: #15803d;
+            }
+
+            .badge.pending {
+                background: #fef3c7;
+                color: #a16207;
+            }
+
+            .badge.high {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+
+            .badge.medium {
+                background: #fef3c7;
+                color: #a16207;
+            }
+
+            .badge.low {
+                background: #dbeafe;
+                color: #1d4ed8;
+            }
+
+        .message {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+            .message.success {
+                display: block;
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .message.error {
+                display: block;
+                background: #fee2e2;
+                color: #991b1b;
+            }
+
+        .empty-message {
+            text-align: center;
+            color: #666;
+            padding: 30px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 800px) {
+            .form-grid,
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Todo Yönetimi</h1>
+
+        <p class="subtitle">
+            Todo Web API için basit frontend.
+        </p>
+
+        <div id="message" class="message"></div>
+
+        <section class="card">
+            <h2 id="formTitle">Yeni görev ekle</h2>
+
+            <form id="todoForm">
+                <input type="hidden" id="todoId">
+
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="title">Başlık *</label>
+
+                        <input id="title"
+                               type="text"
+                               maxlength="150"
+                               required
+                               placeholder="Görev başlığı">
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="description">Açıklama</label>
+
+                        <textarea id="description"
+                                  maxlength="500"
+                                  placeholder="Görev açıklaması"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Kategori</label>
+
+                        <input id="category"
+                               type="text"
+                               maxlength="100"
+                               placeholder="Örneğin: Okul, İş, Kişisel">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Öncelik</label>
+
+                        <select id="priority">
+                            <option value="Low">Düşük</option>
+                            <option value="Medium" selected>Orta</option>
+                            <option value="High">Yüksek</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dueDate">Son tarih</label>
+
+                        <input id="dueDate"
+                               type="datetime-local">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit"
+                            class="primary-button"
+                            id="saveButton">
+                        Görev ekle
+                    </button>
+
+                    <button type="button"
+                            class="secondary-button"
+                            id="cancelButton"
+                            hidden>
+                        Güncellemeyi iptal et
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Arama, filtreleme ve sıralama</h2>
+
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label for="search">Arama</label>
+
+                    <input id="search"
+                           type="text"
+                           placeholder="Başlık veya açıklama">
+                </div>
+
+                <div class="form-group">
+                    <label for="categoryFilter">Kategori</label>
+
+                    <input id="categoryFilter"
+                           type="text"
+                           placeholder="Örneğin: Okul">
+                </div>
+
+                <div class="form-group">
+                    <label for="completedFilter">Tamamlanma durumu</label>
+
+                    <select id="completedFilter">
+                        <option value="">Tümü</option>
+                        <option value="false">Tamamlanmayanlar</option>
+                        <option value="true">Tamamlananlar</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="sortBy">Sıralama alanı</label>
+
+                    <select id="sortBy">
+                        <option value="">Varsayılan</option>
+                        <option value="title">Başlık</option>
+                        <option value="category">Kategori</option>
+                        <option value="priority">Öncelik</option>
+                        <option value="dueDate">Son tarih</option>
+                        <option value="createdAt">Oluşturulma tarihi</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="sortDirection">Sıralama yönü</label>
+
+                    <select id="sortDirection">
+                        <option value="asc">Artan</option>
+                        <option value="desc">Azalan</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="button"
+                        class="primary-button"
+                        id="applyFiltersButton">
+                    Uygula
+                </button>
+
+                <button type="button"
+                        class="secondary-button"
+                        id="clearFiltersButton">
+                    Filtreleri temizle
+                </button>
+            </div>
+        </section>
+
+        <div id="todoList" class="todo-list"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://localhost:7189/api/todos";
+
+        const todoForm = document.getElementById("todoForm");
+        const todoList = document.getElementById("todoList");
+
+        const todoIdInput = document.getElementById("todoId");
+        const titleInput = document.getElementById("title");
+        const descriptionInput = document.getElementById("description");
+        const categoryInput = document.getElementById("category");
+        const dueDateInput = document.getElementById("dueDate");
+        const priorityInput = document.getElementById("priority");
+
+        const searchInput = document.getElementById("search");
+        const categoryFilterInput =
+            document.getElementById("categoryFilter");
+        const completedFilterInput =
+            document.getElementById("completedFilter");
+        const sortByInput = document.getElementById("sortBy");
+        const sortDirectionInput =
+            document.getElementById("sortDirection");
+
+        const formTitle = document.getElementById("formTitle");
+        const saveButton = document.getElementById("saveButton");
+        const cancelButton = document.getElementById("cancelButton");
+        const applyFiltersButton =
+            document.getElementById("applyFiltersButton");
+        const clearFiltersButton =
+            document.getElementById("clearFiltersButton");
+
+        const messageBox = document.getElementById("message");
+
+        document.addEventListener("DOMContentLoaded", loadTodos);
+
+        todoForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const request = {
+                title: titleInput.value.trim(),
+                description:
+                    descriptionInput.value.trim() || null,
+                category:
+                    categoryInput.value.trim() || null,
+                dueDate: dueDateInput.value
+                    ? new Date(dueDateInput.value).toISOString()
+                    : null,
+                priority: priorityInput.value
+            };
+
+            if (!request.title) {
+                showMessage(
+                    "Başlık boş bırakılamaz.",
+                    "error"
+                );
+
+                return;
+            }
+
+            const todoId = todoIdInput.value;
+
+            try {
+                if (todoId) {
+                    await updateTodo(todoId, request);
+                } else {
+                    await createTodo(request);
+                }
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        });
+
+        cancelButton.addEventListener("click", resetForm);
+
+        applyFiltersButton.addEventListener(
+            "click",
+            loadTodos
+        );
+
+        clearFiltersButton.addEventListener(
+            "click",
+            () => {
+                searchInput.value = "";
+                categoryFilterInput.value = "";
+                completedFilterInput.value = "";
+                sortByInput.value = "";
+                sortDirectionInput.value = "asc";
+
+                loadTodos();
+            }
+        );
+
+        async function loadTodos() {
+            const url = buildListUrl();
+
+            try {
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error(
+                        await getErrorMessage(response)
+                    );
+                }
+
+                const todos = await response.json();
+
+                renderTodos(todos);
+            } catch (error) {
+                todoList.innerHTML = "";
+
+                showMessage(
+                    "API bağlantısı kurulamadı. API adresini ve CORS ayarlarını kontrol et.",
+                    "error"
+                );
+            }
+        }
+
+        function buildListUrl() {
+            const parameters = new URLSearchParams();
+
+            const search = searchInput.value.trim();
+            const category = categoryFilterInput.value.trim();
+            const isCompleted = completedFilterInput.value;
+            const sortBy = sortByInput.value;
+            const sortDirection = sortDirectionInput.value;
+
+            if (search) {
+                parameters.append("search", search);
+            }
+
+            if (category) {
+                parameters.append("category", category);
+            }
+
+            if (isCompleted !== "") {
+                parameters.append(
+                    "isCompleted",
+                    isCompleted
+                );
+            }
+
+            if (sortBy) {
+                parameters.append("sortBy", sortBy);
+                parameters.append(
+                    "sortDirection",
+                    sortDirection
+                );
+            }
+
+            const queryString = parameters.toString();
+
+            return queryString
+                ? `${API_BASE_URL}?${queryString}`
+                : API_BASE_URL;
+        }
+
+        async function createTodo(request) {
+            const response = await fetch(API_BASE_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(request)
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    await getErrorMessage(response)
+                );
+            }
+
+            showMessage(
+                "Görev başarıyla eklendi.",
+                "success"
+            );
+
+            resetForm();
+            await loadTodos();
+        }
+
+        async function updateTodo(id, request) {
+            const response = await fetch(
+                `${API_BASE_URL}/${id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(request)
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    await getErrorMessage(response)
+                );
+            }
+
+            showMessage(
+                "Görev başarıyla güncellendi.",
+                "success"
+            );
+
+            resetForm();
+            await loadTodos();
+        }
+
+        async function changeStatus(id, isCompleted) {
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/${id}/status`,
+                    {
+                        method: "PATCH",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            isCompleted
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        await getErrorMessage(response)
+                    );
+                }
+
+                showMessage(
+                    isCompleted
+                        ? "Görev tamamlandı olarak işaretlendi."
+                        : "Görev tamamlanmadı durumuna alındı.",
+                    "success"
+                );
+
+                await loadTodos();
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+
+        async function deleteTodo(id) {
+            const confirmed = confirm(
+                "Bu görevi silmek istediğine emin misin?"
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/${id}`,
+                    {
+                        method: "DELETE"
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        await getErrorMessage(response)
+                    );
+                }
+
+                showMessage(
+                    "Görev başarıyla silindi.",
+                    "success"
+                );
+
+                await loadTodos();
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+
+        function editTodo(todo) {
+            todoIdInput.value = todo.id;
+            titleInput.value = todo.title;
+            descriptionInput.value =
+                todo.description ?? "";
+            categoryInput.value =
+                todo.category ?? "";
+            priorityInput.value = todo.priority;
+
+            dueDateInput.value = todo.dueDate
+                ? convertToDateTimeLocal(todo.dueDate)
+                : "";
+
+            formTitle.textContent = "Görevi güncelle";
+            saveButton.textContent =
+                "Değişiklikleri kaydet";
+            cancelButton.hidden = false;
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        }
+
+        function renderTodos(todos) {
+            todoList.innerHTML = "";
+
+            if (!todos.length) {
+                todoList.innerHTML = `
+                    <div class="empty-message">
+                        Gösterilecek görev bulunamadı.
+                    </div>
+                `;
+
+                return;
+            }
+
+            todos.forEach(todo => {
+                const item = document.createElement("article");
+
+                item.className = "todo-item";
+
+                if (todo.isOverdue) {
+                    item.classList.add("overdue");
+                } else if (todo.isCompleted) {
+                    item.classList.add("completed");
+                }
+
+                const statusClass = todo.isOverdue
+                    ? "overdue"
+                    : todo.isCompleted
+                        ? "completed"
+                        : "pending";
+
+                const priorityClass =
+                    String(todo.priority).toLowerCase();
+
+                item.innerHTML = `
+                    <h3>${escapeHtml(todo.title)}</h3>
+
+                    <p class="todo-description">
+                        ${todo.description
+                        ? escapeHtml(todo.description)
+                        : "Açıklama bulunmuyor."
+                    }
+                    </p>
+
+                    <div class="todo-meta">
+                        <span class="badge ${statusClass}">
+                            ${escapeHtml(todo.statusLabel)}
+                        </span>
+
+                        <span class="badge ${priorityClass}">
+                            Öncelik:
+                            ${getPriorityText(todo.priority)}
+                        </span>
+
+                        <span class="badge">
+                            Kategori:
+                            ${todo.category
+                        ? escapeHtml(todo.category)
+                        : "Belirtilmedi"
+                    }
+                        </span>
+
+                        <span class="badge">
+                            Son tarih:
+                            ${todo.dueDate
+                        ? formatDate(todo.dueDate)
+                        : "Belirtilmedi"
+                    }
+                        </span>
+                    </div>
+
+                    <div class="button-group">
+                        <button
+                            class="primary-button edit-button">
+                            Düzenle
+                        </button>
+
+                        <button
+                            class="${todo.isCompleted
+                        ? "warning-button"
+                        : "success-button"
+                    } status-button">
+                            ${todo.isCompleted
+                        ? "Tamamlanmadı yap"
+                        : "Tamamlandı yap"
+                    }
+                        </button>
+
+                        <button
+                            class="danger-button delete-button">
+                            Sil
+                        </button>
+                    </div>
+                `;
+
+                item
+                    .querySelector(".edit-button")
+                    .addEventListener(
+                        "click",
+                        () => editTodo(todo)
+                    );
+
+                item
+                    .querySelector(".status-button")
+                    .addEventListener(
+                        "click",
+                        () => changeStatus(
+                            todo.id,
+                            !todo.isCompleted
+                        )
+                    );
+
+                item
+                    .querySelector(".delete-button")
+                    .addEventListener(
+                        "click",
+                        () => deleteTodo(todo.id)
+                    );
+
+                todoList.appendChild(item);
+            });
+        }
+
+        function resetForm() {
+            todoForm.reset();
+
+            todoIdInput.value = "";
+            priorityInput.value = "Medium";
+
+            formTitle.textContent = "Yeni görev ekle";
+            saveButton.textContent = "Görev ekle";
+            cancelButton.hidden = true;
+        }
+
+        function showMessage(message, type) {
+            messageBox.textContent = message;
+            messageBox.className = `message ${type}`;
+
+            window.setTimeout(() => {
+                messageBox.className = "message";
+                messageBox.textContent = "";
+            }, 4000);
+        }
+
+        async function getErrorMessage(response) {
+            try {
+                const body = await response.json();
+
+                if (body.message) {
+                    return body.message;
+                }
+
+                if (body.errors) {
+                    return Object.values(body.errors)
+                        .flat()
+                        .join(" ");
+                }
+            } catch {
+                // JSON olmayan cevaplarda genel mesaj kullanılır.
+            }
+
+            return `İşlem başarısız oldu. HTTP ${response.status}`;
+        }
+
+        function getPriorityText(priority) {
+            switch (priority) {
+                case "High":
+                    return "Yüksek";
+
+                case "Medium":
+                    return "Orta";
+
+                case "Low":
+                    return "Düşük";
+
+                default:
+                    return priority;
+            }
+        }
+
+        function formatDate(dateValue) {
+            return new Date(dateValue)
+                .toLocaleString("tr-TR");
+        }
+
+        function convertToDateTimeLocal(dateValue) {
+            const date = new Date(dateValue);
+
+            const year = date.getFullYear();
+
+            const month = String(
+                date.getMonth() + 1
+            ).padStart(2, "0");
+
+            const day = String(
+                date.getDate()
+            ).padStart(2, "0");
+
+            const hour = String(
+                date.getHours()
+            ).padStart(2, "0");
+
+            const minute = String(
+                date.getMinutes()
+            ).padStart(2, "0");
+
+            return `${year}-${month}-${day}T${hour}:${minute}`;
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+    </script>
+</body>
+</html>
